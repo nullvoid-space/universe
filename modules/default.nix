@@ -8,11 +8,13 @@
     ./desktop-gnome.nix
     ./desktop-niri.nix
     ./desktop-plasma.nix
+    ./dgpu-isolate.nix
     ./emulators.nix
     ./games.nix
     ./kernel.nix
     ./libvirt.nix
     ./sunshine.nix
+    ./win-vm.nix
     ./wine.nix
   ];
 }
