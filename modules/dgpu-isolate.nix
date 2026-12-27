@@ -300,11 +300,32 @@
       pkgs.coreutils
       pkgs.gawk
       pkgs.getent
+      pkgs.libnotify
     ];
     text = ''
       if [ "$#" -eq 0 ]; then
         echo "usage: ${cfg.wrapperName} <command> [args...]" >&2
         exit 2
+      fi
+
+      sys_dev="/sys/bus/pci/devices/${cfg.dgpuPciAddress}"
+      render_node="/dev/dri/by-path/pci-${cfg.dgpuPciAddress}-render"
+      drv="absent"
+      if [ -e "$sys_dev" ]; then
+        if [ -L "$sys_dev/driver" ]; then
+          drv="$(basename "$(readlink "$sys_dev/driver")")"
+        else
+          drv="unbound"
+        fi
+      fi
+      if [ "$drv" = "absent" ] || [ "$drv" = "unbound" ] || [ "$drv" = "vfio-pci" ] || { [ -d /dev/dri/by-path ] && [ ! -e "$render_node" ]; }; then
+        echo "${cfg.wrapperName}: dGPU ${cfg.dgpuPciAddress} is unavailable (driver=$drv, render node missing)." >&2
+        if [ -n "''${DBUS_SESSION_BUS_ADDRESS:-}" ]; then
+          notify-send -u critical -a "${cfg.wrapperName}" \
+            "dGPU unavailable" \
+            "PCI ${cfg.dgpuPciAddress} is currently $drv (is a VM still holding it?)" >/dev/null 2>&1 || true
+        fi
+        exit 1
       fi
 
       export DRI_PRIME="pci-${dgpuPciTag}"

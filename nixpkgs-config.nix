@@ -15,6 +15,7 @@
         "lsfg-vk-ui"
         "obsidian"
         "rose-pine-kvantum"
+        "spotify"
         "steam"
         "steam-jupiter-unwrapped"
         "steam-unwrapped"

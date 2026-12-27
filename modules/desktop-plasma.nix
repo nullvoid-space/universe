@@ -19,6 +19,26 @@
       };
     };
 
+    # Use KWallet (ksecretd) as the sole Secret Service provider on Plasma.
+    services.gnome.gnome-keyring.enable = false;
+    programs.seahorse.enable = false;
+    programs.ssh.startAgent = true;
+    programs.ssh.askPassword = "${pkgs.kdePackages.ksshaskpass}/bin/ksshaskpass";
+    systemd.user.services.ssh-agent.serviceConfig.ExecStartPost =
+      "-${config.systemd.package}/bin/systemctl --user set-environment SSH_AUTH_SOCK=%t/ssh-agent";
+    xdg.portal.config.common."org.freedesktop.impl.portal.Secret" = ["kwallet"];
+    services.dbus.packages = [
+      (pkgs.writeTextFile {
+        name = "ksecretd-dbus-service";
+        destination = "/share/dbus-1/services/org.freedesktop.secrets.service";
+        text = ''
+          [D-BUS Service]
+          Name=org.freedesktop.secrets
+          Exec=${pkgs.kdePackages.kwallet}/bin/ksecretd
+        '';
+      })
+    ];
+
     environment.plasma6.excludePackages = with pkgs.kdePackages; [
       elisa
       kdepim-runtime
@@ -26,28 +46,27 @@
       plasma-browser-integration
     ];
 
-    environment.systemPackages = with pkgs;
-      [
-        qt6.qtimageformats
+    environment.systemPackages = with pkgs; [
+      qt6.qtimageformats
 
-        kdePackages.filelight
-        kdePackages.kdeconnect-kde
-        kdePackages.kio
-        kdePackages.krfb
-        kdePackages.partitionmanager
-        kdePackages.plasma-thunderbolt
-        kdePackages.plasma-vault
-        kdePackages.powerdevil
-        kdePackages.krecorder
-        kdePackages.kio-fuse
+      kdePackages.filelight
+      kdePackages.kdeconnect-kde
+      kdePackages.kio
+      kdePackages.krfb
+      kdePackages.partitionmanager
+      kdePackages.plasma-thunderbolt
+      kdePackages.plasma-vault
+      kdePackages.powerdevil
+      kdePackages.krecorder
+      kdePackages.kio-fuse
 
-        kdePackages.qtstyleplugin-kvantum
+      kdePackages.qtstyleplugin-kvantum
 
-        # required for system info
-        clinfo
-        mesa-demos
-        vulkan-tools
-      ];
+      # required for system info
+      clinfo
+      mesa-demos
+      vulkan-tools
+    ];
 
     programs.kdeconnect.enable = true;
     networking.firewall = rec {

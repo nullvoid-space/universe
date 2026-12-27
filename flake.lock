@@ -1,5 +1,66 @@
 {
   "nodes": {
+    "ardia": {
+      "inputs": {
+        "nixpkgs": [
+          "nixpkgs"
+        ]
+      },
+      "locked": {
+        "lastModified": 1798124149,
+        "narHash": "sha256-vSvT7QPoDZRD67BqzVpVplbZib11lgNd1JKE1t998so=",
+        "owner": "ardia-browser",
+        "repo": "ardia",
+        "rev": "372dcbb5454590f66f3b04d9c1b054cbb23666da",
+        "type": "github"
+      },
+      "original": {
+        "owner": "ardia-browser",
+        "repo": "ardia",
+        "type": "github"
+      }
+    },
+    "claude-desktop": {
+      "inputs": {
+        "nixpkgs": [
+          "nixpkgs"
+        ]
+      },
+      "locked": {
+        "lastModified": 1798172248,
+        "narHash": "sha256-vHaBWtYK82QceWDOkJHvrtvcPjB+xyHtdCef13El1Ec=",
+        "owner": "csoftware-arigpt",
+        "repo": "nixos-claude",
+        "rev": "f721d5a91acb2e63b70d1489222f8ca519017089",
+        "type": "github"
+      },
+      "original": {
+        "owner": "csoftware-arigpt",
+        "repo": "nixos-claude",
+        "type": "github"
+      }
+    },
+    "cradle": {
+      "inputs": {
+        "cy-design-system": "cy-design-system",
+        "nixpkgs": "nixpkgs",
+        "nixpkgs-tools": "nixpkgs-tools"
+      },
+      "locked": {
+        "lastModified": 1798379798,
+        "narHash": "sha256-dx/i98tKTSK5o8Iw83cZ7AjjPqnn/kikZOq3C0ZJ/1I=",
+        "owner": "makethisright",
+        "repo": "cradle",
+        "rev": "73ee1a509166f41a6d40cdfddf156e9ac0d867c2",
+        "type": "github"
+      },
+      "original": {
+        "owner": "makethisright",
+        "ref": "main",
+        "repo": "cradle",
+        "type": "github"
+      }
+    },
     "crane": {
       "locked": {
         "lastModified": 1789760033,
@@ -15,19 +76,52 @@
         "type": "github"
       }
     },
+    "cy-design-system": {
+      "locked": {
+        "lastModified": 1798299284,
+        "narHash": "sha256-klHrNvdkx5shLKWbl8dMXcVtd5xYZMTw+LkG0k7Me1E=",
+        "owner": "makethisright",
+        "repo": "cy-design-system",
+        "rev": "109bbea5f72271904d34849c5d8dced03fc67bf6",
+        "type": "github"
+      },
+      "original": {
+        "owner": "makethisright",
+        "repo": "cy-design-system",
+        "rev": "109bbea5f72271904d34849c5d8dced03fc67bf6",
+        "type": "github"
+      }
+    },
+    "cy-design-system_2": {
+      "locked": {
+        "lastModified": 1797957014,
+        "narHash": "sha256-U5mjboW72SYnejAGbwnuQiXDveknb5mVl679l7s+v5U=",
+        "owner": "makethisright",
+        "repo": "cy-design-system",
+        "rev": "fc939f4f432a11826512aac5ce088db6455935a8",
+        "type": "github"
+      },
+      "original": {
+        "owner": "makethisright",
+        "repo": "cy-design-system",
+        "rev": "fc939f4f432a11826512aac5ce088db6455935a8",
+        "type": "github"
+      }
+    },
     "cyacrt": {
       "inputs": {
+        "cy-design-system": "cy-design-system_2",
         "nixpkgs": [
           "nixpkgs"
         ],
-        "nixpkgs-tools": "nixpkgs-tools"
+        "nixpkgs-tools": "nixpkgs-tools_2"
       },
       "locked": {
-        "lastModified": 1797763431,
-        "narHash": "sha256-uo4BqHYK/lq2M/9OqHMOzE8xlvgCFBZpaAH85UR2I3c=",
+        "lastModified": 1797958139,
+        "narHash": "sha256-sy44L+h9QsuZPZ6bF5etwMyz13OmLthSZH3NUngVmmE=",
         "owner": "makethisright",
         "repo": "cy",
-        "rev": "851c5cf21930fd5a51b1fcfdb7b14dea28f0b7a0",
+        "rev": "ae3eda4d46200470d59f90917a5f02912a0eb2dd",
         "type": "github"
       },
       "original": {
@@ -121,11 +215,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1797701612,
-        "narHash": "sha256-vsrt3LMW0FZYh1oYJD2IWq3IHsS3ec9Js1DhaBrWd3U=",
+        "lastModified": 1798047849,
+        "narHash": "sha256-2i31FPtlkkKcV4AMkHLDzn9FttfS43mB614vQ1CWMcY=",
         "owner": "nix-community",
         "repo": "home-manager",
-        "rev": "3c830b3ed879d0919da958ec9f3e30ab54e736bc",
+        "rev": "ed41c13dd52700787c21d860c1a916e142d2bd44",
         "type": "github"
       },
       "original": {
@@ -179,6 +273,70 @@
     },
     "nixpkgs": {
       "locked": {
+        "lastModified": 1798067562,
+        "narHash": "sha256-A6OQcR0uixYqRPYj4NhukmyBaryzfQWWkq9LRHEUMyI=",
+        "owner": "NixOS",
+        "repo": "nixpkgs",
+        "rev": "90465a9eff07498f9617c2a97f2a048a421ea0e7",
+        "type": "github"
+      },
+      "original": {
+        "owner": "NixOS",
+        "ref": "nixos-26.05",
+        "repo": "nixpkgs",
+        "type": "github"
+      }
+    },
+    "nixpkgs-master": {
+      "locked": {
+        "lastModified": 1798066467,
+        "narHash": "sha256-SV2dCjh1ieMBtA3w2iFs+Hb3vbymTIQsFz8OsL7/lhI=",
+        "owner": "NixOS",
+        "repo": "nixpkgs",
+        "rev": "b6ce163293524c5aa05317889d672d0018da2da9",
+        "type": "github"
+      },
+      "original": {
+        "owner": "NixOS",
+        "ref": "master",
+        "repo": "nixpkgs",
+        "type": "github"
+      }
+    },
+    "nixpkgs-tools": {
+      "locked": {
+        "lastModified": 1797992934,
+        "narHash": "sha256-87L3IbZXHiTMm++tTFFuX8MmiGxnsxYRj16TOZ4z6iw=",
+        "owner": "NixOS",
+        "repo": "nixpkgs",
+        "rev": "a70507a5bf7d2cf17e49402ec3da4471a4d2867d",
+        "type": "github"
+      },
+      "original": {
+        "owner": "NixOS",
+        "ref": "nixos-26.11",
+        "repo": "nixpkgs",
+        "type": "github"
+      }
+    },
+    "nixpkgs-tools_2": {
+      "locked": {
+        "lastModified": 1797808816,
+        "narHash": "sha256-vJFigjmXHH8iHNqF5rExgZeRZktXNgyxaGLo+jFnY28=",
+        "owner": "NixOS",
+        "repo": "nixpkgs",
+        "rev": "1fbe61b5b2777efca71359c92e61e1a638760997",
+        "type": "github"
+      },
+      "original": {
+        "owner": "NixOS",
+        "ref": "nixos-26.11",
+        "repo": "nixpkgs",
+        "type": "github"
+      }
+    },
+    "nixpkgs_2": {
+      "locked": {
         "lastModified": 1797460341,
         "narHash": "sha256-NxW4dvb9hbBje56jymYsBWiG0ychvcbDJknuLDnO7zE=",
         "owner": "NixOS",
@@ -189,22 +347,6 @@
       "original": {
         "owner": "NixOS",
         "ref": "nixos-unstable",
-        "repo": "nixpkgs",
-        "type": "github"
-      }
-    },
-    "nixpkgs-tools": {
-      "locked": {
-        "lastModified": 1797719385,
-        "narHash": "sha256-UgwRsfGoNoMjKFOyAY/xWPsF2XcxUUAt54h///W4ceU=",
-        "owner": "NixOS",
-        "repo": "nixpkgs",
-        "rev": "278fc0985ac9e8660f513971a9192699f0b63dd1",
-        "type": "github"
-      },
-      "original": {
-        "owner": "NixOS",
-        "ref": "nixos-26.11",
         "repo": "nixpkgs",
         "type": "github"
       }
@@ -248,6 +390,9 @@
     },
     "root": {
       "inputs": {
+        "ardia": "ardia",
+        "claude-desktop": "claude-desktop",
+        "cradle": "cradle",
         "cyacrt": "cyacrt",
         "disko": "disko",
         "flake-utils": "flake-utils",
@@ -255,7 +400,8 @@
         "home-manager": "home-manager",
         "lanzaboote": "lanzaboote",
         "nix-flatpak": "nix-flatpak",
-        "nixpkgs": "nixpkgs",
+        "nixpkgs": "nixpkgs_2",
+        "nixpkgs-master": "nixpkgs-master",
         "quadlet": "quadlet",
         "rust-overlay": "rust-overlay"
       }
@@ -267,11 +413,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1797752985,
-        "narHash": "sha256-7OztTGEjvu6ZBxzPvShvTuGO+hN85R8HHRMrDNWEkFQ=",
+        "lastModified": 1798014919,
+        "narHash": "sha256-4m/NAlL71jUFV8QtEXgkGdoc/516M5gFCFRbtz29cYs=",
         "owner": "oxalica",
         "repo": "rust-overlay",
-        "rev": "61811966f23788444354669db4eaaa843e5a45fb",
+        "rev": "cbb147b0c1ba528cf4cf888be59d4b236ed0c59f",
         "type": "github"
       },
       "original": {

@@ -939,7 +939,7 @@ in {
       type = lib.types.listOf lib.types.str;
       default = [];
       example = ["00:e0:4c:68:00:85"];
-      description = "MAC addresses marked unmanaged in NetworkManager so the host never claims dedicated VM NICs.";
+      description = "MAC addresses marked unmanaged in NetworkManager and systemd-networkd so the host never claims dedicated VM NICs.";
     };
   };
 
@@ -964,6 +964,12 @@ in {
     ];
 
     networking.networkmanager.unmanaged = map (mac: "mac:${mac}") cfg.unmanagedNetworkMacs;
+    systemd.network.networks = lib.mkIf (cfg.unmanagedNetworkMacs != []) {
+      "05-win-vm-unmanaged" = {
+        matchConfig.MACAddress = cfg.unmanagedNetworkMacs;
+        linkConfig.Unmanaged = true;
+      };
+    };
 
     boot.extraModulePackages = [config.boot.kernelPackages.kvmfr];
     boot.kernelModules = ["vfio_pci" "kvmfr"];

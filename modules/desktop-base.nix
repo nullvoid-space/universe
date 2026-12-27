@@ -79,9 +79,9 @@
 
     programs.dconf.enable = lib.mkDefault true;
     programs.seahorse.enable = lib.mkDefault true;
-    programs.ssh.askPassword = lib.mkForce "${pkgs.seahorse}/libexec/seahorse/ssh-askpass";
-    services.gnome.gnome-keyring.enable = true;
-    security.pam.services.sddm.enableGnomeKeyring = true;
+    programs.ssh.askPassword = lib.mkDefault "${pkgs.seahorse}/libexec/seahorse/ssh-askpass";
+    services.gnome.gnome-keyring.enable = lib.mkDefault true;
+    security.pam.services.sddm.enableGnomeKeyring = lib.mkDefault false;
 
     environment.systemPackages = with pkgs; [
       zenity
@@ -127,7 +127,7 @@
             "gtk"
             "gnome"
           ];
-          "org.freedesktop.impl.portal.Secret" = [
+          "org.freedesktop.impl.portal.Secret" = lib.mkDefault [
             "gnome-keyring"
           ];
         };

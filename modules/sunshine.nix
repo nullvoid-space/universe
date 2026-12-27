@@ -12,6 +12,18 @@
   vncPort = 5999;
   # Sunshine only binds its control port while a client is connected.
   controlPort = config.services.sunshine.settings.port + 10;
+  webUiPort = 47990;
+
+  defaultWebUiHosts =
+    [
+      config.networking.hostName
+      "${config.networking.hostName}.local"
+    ]
+    ++ lib.optional (config.networking.domain != null && config.networking.domain != "") "${config.networking.hostName}.${config.networking.domain}";
+
+  csrfAllowedOrigins = lib.concatMapStringsSep "," (
+    host: "https://${host}:${toString webUiPort},https://${host}"
+  ) (lib.unique (defaultWebUiHosts ++ cfg.webUiHosts));
 
   krfb = lib.getExe' pkgs.kdePackages.krfb "krfb-virtualmonitor";
   systemctl = lib.getExe' config.systemd.package "systemctl";
@@ -115,6 +127,17 @@
         trap - EXIT
       }
 
+      recover() {
+        if active; then
+          restore
+          return 0
+        fi
+        while read -r name; do
+          doctor "output.$name.enable"
+        done < <(outputs | jq -r '.outputs[] | select(.connected and (.enabled | not) and (.name | startswith("Virtual-") | not)) | .name')
+        doctor --dpms on
+      }
+
       restart_sunshine() {
         systemctl --user reset-failed sunshine.service || true
         systemctl --user restart sunshine.service
@@ -144,8 +167,11 @@
         flock --unlock 9
         restart_sunshine
         ;;
+      recover)
+        recover
+        ;;
       *)
-        echo "usage: sunshine-display start|stop|panic|expire" >&2
+        echo "usage: sunshine-display start|stop|panic|expire|recover" >&2
         exit 2
         ;;
       esac
@@ -168,6 +194,24 @@
           echo "no client for ${toString cfg.disconnectTimeout}s, ending the session"
           systemctl --user start --no-block sunshine-expire.service
           exit 0
+        fi
+      done
+    '';
+  };
+
+  autologinLock = pkgs.writeShellApplication {
+    name = "sunshine-autologin-lock";
+    runtimeInputs = [
+      config.systemd.package
+      pkgs.gawk
+    ];
+    text = ''
+      for sid in $(loginctl list-sessions --no-legend | awk -v u="${cfg.user}" '$3 == u { print $1 }'); do
+        type="$(loginctl show-session "$sid" -p Type --value 2>/dev/null || true)"
+        service="$(loginctl show-session "$sid" -p Service --value 2>/dev/null || true)"
+        if [ "$type" = "wayland" ] && [ "$service" = "sddm-autologin" ]; then
+          exec busctl --user --timeout=5 call \
+            org.freedesktop.ScreenSaver /ScreenSaver org.freedesktop.ScreenSaver Lock
         fi
       done
     '';
@@ -213,6 +257,13 @@ in {
       };
       description = "Display scale by client resolution. Unlisted resolutions use 1.";
     };
+
+    webUiHosts = lib.mkOption {
+      type = lib.types.listOf lib.types.str;
+      default = [];
+      example = ["192.168.3.86" "100.126.133.73" "nuisance.atlas-ide.ts.net"];
+      description = "Additional hostnames or IPs allowed for Sunshine Web UI CSRF origin checks (in addition to networking.hostName, .local, and networking.domain).";
+    };
   };
 
   config = lib.mkIf cfg.enable {
@@ -225,7 +276,10 @@ in {
 
     services.sunshine = {
       enable = true;
+      openFirewall = lib.mkDefault true;
       settings = {
+        address_family = "both";
+        csrf_allowed_origins = csrfAllowedOrigins;
         capture = "kwin";
         # The Vulkan encoder sends black frames on Mesa 26.3:
         # https://github.com/SunshineStream/Sunshine/pull/6156
@@ -239,6 +293,10 @@ in {
         ];
       };
     };
+
+    # services.sunshine enables Avahi for mDNS discovery; disable systemd-resolved's
+    # mDNS responder so they do not collide on <hostname>.local.
+    services.resolved.settings.Resolve.MulticastDNS = lib.mkIf config.services.avahi.enable (lib.mkDefault false);
 
     systemd.user.services = {
       sunshine.serviceConfig = {
@@ -293,6 +351,26 @@ in {
           ExecStart = "${displayCommand} expire";
         };
       };
+
+      sunshine-recover-displays = {
+        description = "Re-enable any connected physical displays left disabled after a Sunshine session";
+        wantedBy = ["graphical-session.target"];
+        after = ["plasma-kwin_wayland.service" "plasma-ksmserver.service"];
+        serviceConfig = {
+          Type = "oneshot";
+          ExecStart = "${displayCommand} recover";
+        };
+      };
+
+      sunshine-autologin-lock = {
+        description = "Lock the session only when started by SDDM autologin";
+        wantedBy = ["graphical-session.target"];
+        after = ["plasma-kwin_wayland.service" "plasma-ksmserver.service"];
+        serviceConfig = {
+          Type = "oneshot";
+          ExecStart = lib.getExe autologinLock;
+        };
+      };
     };
 
     # Reads evdev directly, so it works on the lock screen and with displays off.
@@ -318,20 +396,18 @@ in {
       '';
     };
 
-    services.displayManager.autoLogin = {
-      enable = true;
-      inherit (cfg) user;
+    services.displayManager = {
+      autoLogin = {
+        enable = true;
+        inherit (cfg) user;
+      };
+      sddm.autoLogin.relogin = true;
     };
     environment.etc = {
-      "xdg/kscreenlockerrc".text = lib.generators.toINI {} {
-        Daemon.LockOnStart = true;
-      };
       "xdg/powerdevilrc".text = ''
         [AC][SuspendAndShutdown]
         AutoSuspendAction=0
       '';
     };
-    # Autologin has no password to unlock the keyring with, the lock screen does.
-    security.pam.services.kde.enableGnomeKeyring = true;
   };
 }

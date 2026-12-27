@@ -11,14 +11,19 @@
 
   home.packages = with pkgs; [
     (discord.override {
-      withOpenASAR = true;
+      # OpenASAR breaks on Discord 1.0.x (Phoenix localModulesRoot loader).
+      withOpenASAR = false;
       withVencord = true;
     })
 
+    (blender.override {
+      rocmSupport = true;
+    })
     cryptsetup
     curl
     dig
     easyeffects
+    eden
     ffmpeg
     file
     fish
@@ -29,6 +34,7 @@
     gnumake
     gnupg
     gnused
+    godot
     gparted
     htop
     insync
@@ -44,7 +50,12 @@
     # seadrive-fuse-3.0.26 is marked broken in nixpkgs
     #seafile-client
     #seadrive-gui
+    spotify
     sshfs
+    (t3code.override {
+      enableCodex = false;
+      enableClaude = true;
+    })
     teams-for-linux
     tuba
     usbutils
@@ -60,15 +71,6 @@
     #(ytmdesktop.override {commandLineArgs = "--password-store=gnome-libsecret";})
 
     #fooyin
-
-    # (wrapOBS {
-    #   plugins = with pkgs.obs-studio-plugins; [
-    #     obs-vaapi
-    #     obs-vkcapture
-    #     obs-gstreamer
-    #     obs-pipewire-audio-capture
-    #   ];
-    # })
   ];
 
   home.sessionPath = [

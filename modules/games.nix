@@ -13,6 +13,7 @@
       mangohud
       heroic
       steamtinkerlaunch
+      umu-launcher
       xivlauncher
       lsfg-vk
       lsfg-vk-ui
@@ -23,6 +24,18 @@
     hardware.xpadneo.enable = lib.mkDefault false;
     hardware.steam-hardware.enable = lib.mkDefault true;
     programs.gamemode.enable = lib.mkDefault true;
+
+    programs.obs-studio = {
+      enable = lib.mkDefault true;
+      enableVirtualCamera = lib.mkDefault true;
+      plugins = with pkgs.obs-studio-plugins; [
+        looking-glass-obs
+        obs-vaapi
+        obs-vkcapture
+        obs-gstreamer
+        obs-pipewire-audio-capture
+      ];
+    };
 
     environment.sessionVariables = {
       MESA_SHADER_CACHE_MAX_SIZE = "10G";

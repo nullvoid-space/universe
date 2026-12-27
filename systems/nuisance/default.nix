@@ -1,4 +1,57 @@
-{pkgs, ...}: {
+{
+  pkgs,
+  constants,
+  ...
+}: let
+  # Shared between initrd (for remote ZFS unlock) and stage 2.
+  lanNetdevs = {
+    "20-eno1.30" = {
+      netdevConfig = {
+        Name = "eno1.30";
+        Kind = "vlan";
+      };
+      vlanConfig.Id = 30;
+    };
+  };
+
+  lanNetworks = {
+    "10-eno1" = {
+      matchConfig.Name = "eno1";
+      vlan = ["eno1.30"];
+      networkConfig = {
+        DHCP = "no";
+        IPv6AcceptRA = false;
+        LinkLocalAddressing = "no";
+        LLMNR = false;
+        MulticastDNS = false;
+      };
+      linkConfig.RequiredForOnline = "carrier";
+    };
+
+    "20-eno1.30" = {
+      matchConfig.Name = "eno1.30";
+      networkConfig = {
+        DHCP = "no";
+        IPv6AcceptRA = true;
+      };
+      address = [
+        "192.168.3.86/24"
+      ];
+      routes = [
+        {
+          Gateway = "192.168.3.1";
+        }
+      ];
+      dns = [
+        "192.168.3.1"
+      ];
+      domains = [
+        "internal"
+      ];
+      linkConfig.RequiredForOnline = "routable";
+    };
+  };
+in {
   imports = [
     ../_mixins/browsers.nix
     ../_mixins/containers.nix
@@ -7,6 +60,7 @@
 
     ../_mixins/user-aurelia.nix
 
+    ./cradle.nix
     ./hardware-config.nix
   ];
 
@@ -23,6 +77,30 @@
 
   boot.zfs.devNodes = "/dev/disk/by-id/";
   boot.zfs.forceImportRoot = false;
+
+  # Remote ZFS unlock over SSH in initrd (port 2222 to avoid host key conflicts with stage 2)
+  boot.initrd = {
+    availableKernelModules = ["igc"];
+    kernelModules = ["8021q"];
+    network.ssh = {
+      enable = true;
+      port = 2222;
+      hostKeys = ["/etc/secrets/initrd/ssh_host_ed25519_key"];
+      authorizedKeys = constants.sshKeys.aurelia;
+    };
+    systemd = {
+      network = {
+        enable = true;
+        netdevs = lanNetdevs;
+        networks = lanNetworks;
+      };
+      contents."/etc/profile".text = ''
+        if [ -t 0 ]; then
+          systemd-tty-ask-password-agent --watch
+        fi
+      '';
+    };
+  };
 
   universe = {
     kernel.enable = true;
@@ -60,12 +138,22 @@
     sunshine = {
       enable = true;
       user = "aurelia";
+      webUiHosts = [
+        "192.168.3.86"
+        "100.126.133.73"
+        "nuisance.atlas-ide.ts.net"
+        "[fd7a:115c:a1e0::3d29:854a]"
+      ];
     };
   };
 
+  programs.claude-desktop.enable = true;
+
   environment.systemPackages = with pkgs; [
+    ardia
     (llama-cpp.override {
       rocmSupport = true;
+      rocmGpuTargets = ["gfx1100"];
       vulkanSupport = true;
     })
   ];
@@ -74,6 +162,27 @@
   networking = {
     hostId = "2d9b2b0e";
     hostName = "nuisance";
+    domain = "internal";
+    # universe.base turns NetworkManager on by default.
+    networkmanager.enable = false;
+    useDHCP = false;
+    useNetworkd = true;
+  };
+
+  systemd.network = {
+    enable = true;
+
+    netdevs = lanNetdevs;
+
+    networks =
+      lanNetworks
+      // {
+        # systemd-networkd must not manage podman bridges or it will down them
+        "99-podman" = {
+          matchConfig.Name = "podman*";
+          linkConfig.Unmanaged = true;
+        };
+      };
   };
 
   # This value determines the NixOS release from which the default

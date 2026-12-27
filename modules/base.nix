@@ -66,7 +66,7 @@
       "flakes"
     ];
     nix.settings.extra-substituters = [
-      "https://f003.backblazeb2.com/file/cache-nullvoid-space"
+      "https://cdn-cache.nullvoid.space"
     ];
     nix.settings.extra-trusted-public-keys = [
       "cache.nullvoid.space-1:pAkNMD97vGB4xbqjJvdvAysNpNOOyvwAere4ZovYyks="

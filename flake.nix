@@ -13,6 +13,7 @@
   inputs = {
     # base imports
     nixpkgs.url = "github:NixOS/nixpkgs/nixos-unstable";
+    nixpkgs-master.url = "github:NixOS/nixpkgs/master";
     home-manager = {
       url = "github:nix-community/home-manager/master";
       inputs.nixpkgs.follows = "nixpkgs";
@@ -34,6 +35,14 @@
     quadlet.url = "github:SEIAROTg/quadlet-nix";
     nix-flatpak.url = "github:gmodena/nix-flatpak/?ref=v0.7.0";
     # tools and apps
+    ardia = {
+      url = "github:ardia-browser/ardia";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
+    claude-desktop = {
+      url = "github:csoftware-arigpt/nixos-claude";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
     helium = {
       url = "github:schembriaiden/helium-browser-nix-flake";
       inputs = {
@@ -50,6 +59,9 @@
       url = "github:makethisright/cy";
       inputs.nixpkgs.follows = "nixpkgs";
     };
+    cradle = {
+      url = "github:makethisright/cradle/main";
+    };
   };
 
   outputs = inputs @ {
@@ -59,13 +71,22 @@
     nix-flatpak,
     ...
   }: let
-    packageOverlay = final: prev: let
-      inherit (final.stdenv.hostPlatform) system;
-    in {
-      michroma = prev.callPackage ./packages/michroma.nix {};
-      nix-snowflake-rainbow = prev.callPackage ./packages/nix-snowflake-rainbow.nix {};
-      lix-snowflake = prev.callPackage ./packages/lix-snowflake.nix {};
-    };
+    packageOverlay = _final: prev: let
+      inherit (prev.stdenv.hostPlatform) system;
+    in
+      {
+        michroma = prev.callPackage ./packages/michroma.nix {};
+        nix-snowflake-rainbow = prev.callPackage ./packages/nix-snowflake-rainbow.nix {};
+        lix-snowflake = prev.callPackage ./packages/lix-snowflake.nix {};
+      }
+      // nixpkgs.lib.optionalAttrs (inputs.ardia.packages ? ${system}) {
+        ardia = inputs.ardia.packages.${system}.default;
+      }
+      // nixpkgs.lib.optionalAttrs (inputs.nixpkgs-master.legacyPackages ? ${system}) {
+        t3code = inputs.nixpkgs-master.legacyPackages.${system}.t3code.override {
+          inherit (prev) claude-code;
+        };
+      };
     nixpkgsConfig = import ./nixpkgs-config.nix {
       inherit (nixpkgs.lib) getName;
       extraOverlays = [
@@ -101,6 +122,8 @@
         nuisance = baseSystem {
           nixos-imports = [
             ./systems/nuisance
+            inputs.claude-desktop.nixosModules.default
+            inputs.cradle.nixosModules.default
             inputs.disko.nixosModules.disko
             inputs.nix-flatpak.nixosModules.nix-flatpak
             inputs.lanzaboote.nixosModules.lanzaboote
