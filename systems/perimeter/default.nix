@@ -3,12 +3,15 @@
 in {
   imports = [
     ./hardware-config.nix
-    ./cyac.nix
+    ./cradle.nix
   ];
 
   universe.base.enable = true;
-  # universe.base defaults to an EOL kernel; this pins 6.18 + zfs_2_4
-  universe.kernel.enable = true;
+  # PVM-enabled Linux 6.12 kernel + zfs_2_4 for running cradle microVMs without nested virt
+  universe.kernel = {
+    enable = true;
+    pvm = true;
+  };
 
   boot.tmp.cleanOnBoot = true;
   zramSwap.enable = true;
