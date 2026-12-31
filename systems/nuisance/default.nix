@@ -156,6 +156,7 @@ in {
 
   environment.systemPackages = with pkgs; [
     godot
+    insync
     (llama-cpp.override {
       rocmSupport = true;
       rocmGpuTargets = ["gfx1100"];

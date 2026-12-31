@@ -41,7 +41,6 @@ in {
     gnused
     gparted
     htop
-    insync
     keepassxc
     llvm
     moonlight-qt
