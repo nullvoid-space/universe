@@ -28,7 +28,6 @@
         "idea"
         "idea-with-plugins"
         "insync"
-        "vivaldi"
       ];
     allowInsecurePredicate = pkg:
       builtins.elem (getName pkg) [

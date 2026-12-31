@@ -39,7 +39,6 @@ in {
     gnumake
     gnupg
     gnused
-    godot
     gparted
     htop
     insync
@@ -69,7 +68,6 @@ in {
       exec ${lib.getExe' pkgs.uv "uvx"} --from huggingface_hub hf "$@"
     '')
     via
-    vivaldi
     vlc
     vscode
     wget

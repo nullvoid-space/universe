@@ -155,6 +155,7 @@ in {
   programs.claude-desktop.enable = true;
 
   environment.systemPackages = with pkgs; [
+    godot
     (llama-cpp.override {
       rocmSupport = true;
       rocmGpuTargets = ["gfx1100"];
