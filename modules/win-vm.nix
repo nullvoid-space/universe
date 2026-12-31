@@ -19,6 +19,7 @@
   gpuPci = parsePci cfg.gpuPciAddress;
   gpuAudioPci = parsePci cfg.gpuAudioPciAddress;
   nvmePcis = map parsePci cfg.nvmePciAddresses;
+  usbControllerPcis = map parsePci cfg.usbControllerPciAddresses;
 
   vcpuCount = builtins.length cfg.vcpuPins;
   memoryKib = cfg.memoryMiB * 1024;
@@ -43,6 +44,19 @@
       ''
     )
     nvmePcis
+  );
+
+  usbControllerHostdevXml = lib.concatStringsSep "\n" (
+    map (
+      pci: ''
+        <hostdev mode='subsystem' type='pci' managed='no'>
+          <source>
+            <address domain='${pci.domain}' bus='${pci.bus}' slot='${pci.slot}' function='${pci.function}'/>
+          </source>
+        </hostdev>
+      ''
+    )
+    usbControllerPcis
   );
 
   interfaceXml =
@@ -158,15 +172,20 @@
         <sound model='ich9'>
           <audio id='1'/>
         </sound>
-        <audio id='1' type='pipewire' runtimeDir='/run/user/${toString cfg.userUid}'>
-          <input name='${cfg.vmName}-in'/>
-          <output name='${cfg.vmName}-out'/>
+        <audio id='1' type='pipewire' runtimeDir='/run/user/${toString cfg.userUid}' timerPeriod='10000'>
+          <input name='${cfg.vmName}-in' latency='22000' mixingEngine='yes' fixedSettings='yes'>
+            <settings frequency='48000' channels='2' format='s16'/>
+          </input>
+          <output name='${cfg.vmName}-out' latency='22000' mixingEngine='yes' fixedSettings='yes'>
+            <settings frequency='48000' channels='2' format='s16'/>
+          </output>
         </audio>
         <video>
           @VIDEO_MODEL_XML@
         </video>
         @GPU_HOSTDEV_XML@
     ${nvmeHostdevXml}
+    ${usbControllerHostdevXml}
     ${usbHostdevXml}
         <tpm model='tpm-crb'>
           <backend type='emulator' version='2.0'/>
@@ -189,6 +208,7 @@
   '';
 
   nvmeListBash = lib.concatMapStringsSep " " lib.escapeShellArg cfg.nvmePciAddresses;
+  usbControllerListBash = lib.concatMapStringsSep " " lib.escapeShellArg cfg.usbControllerPciAddresses;
 
   qemuHook = pkgs.writeShellApplication {
     name = "win-vm-qemu-hook";
@@ -213,6 +233,7 @@
       gpu_pci="${cfg.gpuPciAddress}"
       gpu_audio_pci="${cfg.gpuAudioPciAddress}"
       nvme_pcis=(${nvmeListBash})
+      usb_controller_pcis=(${usbControllerListBash})
 
       domain_xml="$(cat || true)"
       has_gpu=1
@@ -322,6 +343,9 @@
           for nvme in "''${nvme_pcis[@]}"; do
             bind_vfio "$nvme"
           done
+          for usb_pci in "''${usb_controller_pcis[@]}"; do
+            bind_vfio "$usb_pci"
+          done
 
           systemctl set-property --runtime -- user.slice AllowedCPUs="${cfg.hostCpus}" || true
           systemctl set-property --runtime -- system.slice AllowedCPUs="${cfg.hostCpus}" || true
@@ -341,34 +365,15 @@
             fi
           done
 
-          if [ "$has_gpu" = "1" ]; then
-            # Navi 31 reattach: unbind vfio-pci, remove both functions from the
-            # PCI tree, and rescan so amdgpu re-initializes cleanly.
-            unbind_vfio "$gpu_audio_pci"
-            unbind_vfio "$gpu_pci"
-
-            [ -w "/sys/bus/pci/devices/$gpu_audio_pci/remove" ] && echo 1 > "/sys/bus/pci/devices/$gpu_audio_pci/remove" || true
-            [ -w "/sys/bus/pci/devices/$gpu_pci/remove" ] && echo 1 > "/sys/bus/pci/devices/$gpu_pci/remove" || true
-            sleep 1
-            echo 1 > /sys/bus/pci/rescan
-
-            for _ in $(seq 30); do
-              if [ -e "/dev/dri/by-path/pci-$gpu_pci-render" ]; then
-                break
-              fi
-              if [ -L "/sys/bus/pci/devices/$gpu_pci/driver" ] && [ "$(basename "$(readlink "/sys/bus/pci/devices/$gpu_pci/driver")")" = "vfio-pci" ]; then
-                break
-              fi
-              sleep 0.2
-            done
-
-            if [ -L "/sys/bus/pci/devices/$gpu_pci/driver" ] && [ "$(basename "$(readlink "/sys/bus/pci/devices/$gpu_pci/driver")")" = "amdgpu" ]; then
-              for addr in "$gpu_pci" "$gpu_audio_pci"; do
-                [ -w "/sys/bus/pci/devices/$addr/d3cold_allowed" ] && echo 1 > "/sys/bus/pci/devices/$addr/d3cold_allowed" || true
-                [ -w "/sys/bus/pci/devices/$addr/power/control" ] && echo auto > "/sys/bus/pci/devices/$addr/power/control" || true
-              done
+          # Reattach passed-through USB controllers back to xhci_hcd.
+          for usb_pci in "''${usb_controller_pcis[@]}"; do
+            unbind_vfio "$usb_pci"
+            if [ -e "/sys/bus/pci/devices/$usb_pci" ]; then
+              echo "$usb_pci" > /sys/bus/pci/drivers_probe || true
             fi
-          fi
+          done
+
+          # Leave GPU bound to vfio-pci on stop; use 'sudo win-vm reattach-gpu' to return it to amdgpu.
           ;;
       esac
     '';
@@ -555,6 +560,7 @@
       gpu_pci="${cfg.gpuPciAddress}"
       gpu_audio_pci="${cfg.gpuAudioPciAddress}"
       nvme_pcis=(${nvmeListBash})
+      usb_controller_pcis=(${usbControllerListBash})
 
       define_vm() {
         local debug_display=0
@@ -719,6 +725,62 @@
         echo "Bound $gpu_pci and $gpu_audio_pci to vfio-pci."
       }
 
+      reattach_gpu() {
+        if [ "$(id -u)" -ne 0 ]; then
+          echo "win-vm reattach-gpu must be run as root (e.g. sudo win-vm reattach-gpu)" >&2
+          exit 1
+        fi
+        local state
+        state="$(virsh --connect qemu:///system domstate "$vm" 2>/dev/null || echo 'shut off')"
+        if [ "$state" != "shut off" ] && [ "$state" != "not defined" ]; then
+          echo "Refusing to reattach GPU while VM '$vm' is $state; shut it down first." >&2
+          exit 1
+        fi
+
+        # Navi 31 reattach: unbind vfio-pci, remove both functions from the
+        # PCI tree, and rescan so amdgpu re-initializes cleanly.
+        for addr in "$gpu_audio_pci" "$gpu_pci"; do
+          local dev="/sys/bus/pci/devices/$addr"
+          if [ ! -e "$dev" ]; then
+            continue
+          fi
+          if [ -L "$dev/driver" ] && [ "$(basename "$(readlink "$dev/driver")")" = "vfio-pci" ]; then
+            echo "$addr" > /sys/bus/pci/drivers/vfio-pci/unbind || true
+          fi
+          echo "" > "$dev/driver_override" || true
+        done
+
+        [ -w "/sys/bus/pci/devices/$gpu_audio_pci/remove" ] && echo 1 > "/sys/bus/pci/devices/$gpu_audio_pci/remove" || true
+        [ -w "/sys/bus/pci/devices/$gpu_pci/remove" ] && echo 1 > "/sys/bus/pci/devices/$gpu_pci/remove" || true
+        sleep 1
+        echo 1 > /sys/bus/pci/rescan
+
+        for _ in $(seq 30); do
+          if [ -e "/dev/dri/by-path/pci-$gpu_pci-render" ]; then
+            break
+          fi
+          if [ -L "/sys/bus/pci/devices/$gpu_pci/driver" ] && [ "$(basename "$(readlink "/sys/bus/pci/devices/$gpu_pci/driver")")" = "vfio-pci" ]; then
+            break
+          fi
+          sleep 0.2
+        done
+
+        if [ -L "/sys/bus/pci/devices/$gpu_pci/driver" ] && [ "$(basename "$(readlink "/sys/bus/pci/devices/$gpu_pci/driver")")" = "amdgpu" ]; then
+          for addr in "$gpu_pci" "$gpu_audio_pci"; do
+            [ -w "/sys/bus/pci/devices/$addr/d3cold_allowed" ] && echo 1 > "/sys/bus/pci/devices/$addr/d3cold_allowed" || true
+            [ -w "/sys/bus/pci/devices/$addr/power/control" ] && echo auto > "/sys/bus/pci/devices/$addr/power/control" || true
+          done
+        fi
+
+        for addr in "$gpu_pci" "$gpu_audio_pci"; do
+          local drv="none"
+          if [ -L "/sys/bus/pci/devices/$addr/driver" ]; then
+            drv="$(basename "$(readlink "/sys/bus/pci/devices/$addr/driver")")"
+          fi
+          echo "  $addr: driver=$drv"
+        done
+      }
+
       cold_reset() {
         unbind_gpu
         echo "Hands off keyboard/mouse for 2s; entering ACPI S3 (deep) sleep for 8s via rtcwake to power-cycle the PCIe slot..."
@@ -729,7 +791,7 @@
 
       show_status() {
         echo "VM ($vm): $(virsh --connect qemu:///system domstate "$vm" 2>/dev/null || echo 'not defined')"
-        for addr in "$gpu_pci" "${cfg.gpuAudioPciAddress}" "''${nvme_pcis[@]}"; do
+        for addr in "$gpu_pci" "${cfg.gpuAudioPciAddress}" "''${nvme_pcis[@]}" "''${usb_controller_pcis[@]}"; do
           local drv="none"
           if [ -L "/sys/bus/pci/devices/$addr/driver" ]; then
             drv="$(basename "$(readlink "/sys/bus/pci/devices/$addr/driver")")"
@@ -784,6 +846,9 @@
         unbind-gpu)
           unbind_gpu
           ;;
+        reattach-gpu)
+          reattach_gpu
+          ;;
         cold-reset)
           cold_reset
           ;;
@@ -791,7 +856,7 @@
           show_status
           ;;
         *)
-          echo "usage: win-vm [define [--debug-display] [--no-gpu] [--no-rombar]|start|stop|destroy|lg|dump-vbios|dump-smbios|unbind-gpu|cold-reset|status]" >&2
+          echo "usage: win-vm [define [--debug-display] [--no-gpu] [--no-rombar]|start|stop|destroy|lg|dump-vbios|dump-smbios|unbind-gpu|reattach-gpu|cold-reset|status]" >&2
           exit 2
           ;;
       esac
@@ -855,6 +920,13 @@ in {
       type = lib.types.listOf lib.types.str;
       example = ["0000:07:00.0" "0000:04:00.0"];
       description = "PCI addresses of NVMe controllers to pass through. The first entry gets boot order 1.";
+    };
+
+    usbControllerPciAddresses = lib.mkOption {
+      type = lib.types.listOf lib.types.str;
+      default = [];
+      example = ["0000:6e:00.4"];
+      description = "PCI addresses of USB controllers to pass through via VFIO.";
     };
 
     vbiosPath = lib.mkOption {

@@ -134,10 +134,12 @@ in {
         "0000:07:00.0" # Crucial P3 2TB (Windows boot)
         "0000:04:00.0" # WD_BLACK SN850X 4TB (GIRLD)
       ];
+      usbControllerPciAddresses = [
+        "0000:6e:00.4" # Rear USB 3.2 Gen 2 10G (3rd from left, top row; solo IOMMU group 28)
+      ];
     };
     sunshine = {
       enable = true;
-      user = "aurelia";
       webUiHosts = [
         "192.168.3.86"
         "100.126.133.73"
@@ -156,6 +158,32 @@ in {
       rocmGpuTargets = ["gfx1100"];
       vulkanSupport = true;
     })
+    (let
+      llamaConvertPython = python3.withPackages (ps:
+        with ps; [
+          gguf
+          numpy
+          protobuf
+          pyyaml
+          safetensors
+          sentencepiece
+          torch
+          transformers
+        ]);
+      mkLlamaConvert = name:
+        writeShellScriptBin name ''
+          export PYTHONPATH="${llama-cpp.src}/gguf-py''${PYTHONPATH:+:$PYTHONPATH}"
+          exec ${llamaConvertPython}/bin/python3 "${llama-cpp.src}/${name}" "$@"
+        '';
+    in
+      symlinkJoin {
+        name = "llama-cpp-convert-tools";
+        paths = [
+          (mkLlamaConvert "convert_hf_to_gguf.py")
+          (mkLlamaConvert "convert_lora_to_gguf.py")
+          (mkLlamaConvert "convert_llama_ggml_to_gguf.py")
+        ];
+      })
   ];
 
   # Network
