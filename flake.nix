@@ -108,6 +108,7 @@
         chariot = baseSystem {
           nixos-imports = [
             ./systems/chariot
+            inputs.cradle.nixosModules.default
             inputs.nix-flatpak.nixosModules.nix-flatpak
             inputs.lanzaboote.nixosModules.lanzaboote
             inputs.quadlet.nixosModules.quadlet

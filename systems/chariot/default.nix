@@ -11,6 +11,7 @@
 
     ../_mixins/user-aurelia.nix
 
+    ./cradle.nix
     ./hardware.nix
   ];
 
