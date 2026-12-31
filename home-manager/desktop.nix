@@ -1,8 +1,11 @@
 {
   lib,
   pkgs,
+  osConfig ? {},
   ...
-}: {
+}: let
+  rocmSupport = osConfig.universe.amdgpu.rocm or false;
+in {
   imports = [
     #./creative.nix
     ./flatpak.nix
@@ -16,9 +19,11 @@
       withVencord = true;
     })
 
-    (blender.override {
-      rocmSupport = true;
-    })
+    (
+      if rocmSupport
+      then blender.override {rocmSupport = true;}
+      else blender
+    )
     cryptsetup
     curl
     dig

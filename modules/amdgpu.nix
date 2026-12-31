@@ -9,6 +9,7 @@ in {
   options.universe.amdgpu = {
     enable = lib.mkEnableOption "Enable AMD GPU support";
     tools = lib.mkEnableOption "Install AMD GPU tools (radeontop, amdgpu_top, lact)";
+    rocm = lib.mkEnableOption "Enable AMD ROCm compute support";
   };
 
   config = lib.mkIf cfg.enable {
@@ -17,10 +18,13 @@ in {
     hardware.graphics = {
       enable = true;
       enable32Bit = true; # For 32 bit applications
-      extraPackages = with pkgs; [
-        libvdpau-va-gl
-        rocmPackages.clr.icd
-      ];
+      extraPackages = with pkgs;
+        [
+          libvdpau-va-gl
+        ]
+        ++ lib.optionals cfg.rocm [
+          rocmPackages.clr.icd
+        ];
     };
 
     #environment.variables.VK_ICD_FILENAMES = "/run/opengl-driver/share/vulkan/icd.d/radeon_icd.x86_64.json";

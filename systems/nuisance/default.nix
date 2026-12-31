@@ -113,7 +113,10 @@ in {
       dgpuVulkanDevice = "1002:744c!";
       allowedUsers = ["aurelia"];
     };
-    amdgpu.enable = true;
+    amdgpu = {
+      enable = true;
+      rocm = true;
+    };
     apps.enable = true;
     games.enable = true;
     libvirt.enable = true;
