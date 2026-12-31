@@ -152,7 +152,6 @@ in {
   programs.claude-desktop.enable = true;
 
   environment.systemPackages = with pkgs; [
-    ardia
     (llama-cpp.override {
       rocmSupport = true;
       rocmGpuTargets = ["gfx1100"];

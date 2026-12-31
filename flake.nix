@@ -35,10 +35,6 @@
     quadlet.url = "github:SEIAROTg/quadlet-nix";
     nix-flatpak.url = "github:gmodena/nix-flatpak/?ref=v0.7.0";
     # tools and apps
-    ardia = {
-      url = "github:ardia-browser/ardia";
-      inputs.nixpkgs.follows = "nixpkgs";
-    };
     claude-desktop = {
       url = "github:csoftware-arigpt/nixos-claude";
       inputs.nixpkgs.follows = "nixpkgs";
@@ -71,16 +67,19 @@
     nix-flatpak,
     ...
   }: let
-    packageOverlay = _final: prev: let
+    packageOverlay = final: prev: let
       inherit (prev.stdenv.hostPlatform) system;
     in
       {
         michroma = prev.callPackage ./packages/michroma.nix {};
         nix-snowflake-rainbow = prev.callPackage ./packages/nix-snowflake-rainbow.nix {};
         lix-snowflake = prev.callPackage ./packages/lix-snowflake.nix {};
-      }
-      // nixpkgs.lib.optionalAttrs (inputs.ardia.packages ? ${system}) {
-        ardia = inputs.ardia.packages.${system}.default;
+        linux-pvm = prev.buildLinux (import ./packages/linux-pvm.nix {
+          inherit (prev) lib fetchFromGitHub kernelPatches writeText;
+        });
+        cradle-pvm-guest-kernel = prev.callPackage ./packages/cradle-pvm-guest-kernel.nix {
+          inherit (final.linux-pvm) src version;
+        };
       }
       // nixpkgs.lib.optionalAttrs (inputs.nixpkgs-master.legacyPackages ? ${system}) {
         t3code = inputs.nixpkgs-master.legacyPackages.${system}.t3code.override {
@@ -149,7 +148,7 @@
             nixpkgsConfig
             self.nixosModules.universe
             inputs.disko.nixosModules.disko
-            inputs.cyacrt.nixosModules.default
+            inputs.cradle.nixosModules.default
             ./systems/perimeter
           ];
         };
