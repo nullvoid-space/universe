@@ -155,6 +155,9 @@ in {
   programs.claude-desktop.enable = true;
 
   environment.systemPackages = with pkgs; [
+    (blender.override {
+      rocmSupport = true;
+    })
     godot
     insync
     (llama-cpp.override {
