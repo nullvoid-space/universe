@@ -44,4 +44,20 @@ _final: prev: {
         (prev.lib.cmakeFeature "GGML_VULKAN_SHADERC_SOURCE_DIR" "${shadercSources}")
       ];
   });
+
+  # insync-pkg ships a detached QtWebEngineProcess.debug ELF that trips autoPatchelfHook
+  # ("patchelf: data offset extends past file end"). Strip it before fixupPhase.
+  insync = prev.insync.override {
+    stdenvNoCC =
+      prev.stdenvNoCC
+      // {
+        mkDerivation = args:
+          (prev.stdenvNoCC.mkDerivation args).overrideAttrs (old: {
+            postInstall = ''
+              ${old.postInstall or ""}
+              rm -f "$out/lib/insync/PySide2/Qt/libexec/QtWebEngineProcess.debug"
+            '';
+          });
+      };
+  };
 }
