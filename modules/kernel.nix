@@ -32,7 +32,7 @@
     }
     (lib.mkIf config.universe.kernel.pvm {
       # PVM's switcher cannot run with host KPTI enabled.
-      boot.kernelParams = ["pti=off"];
+      boot.kernelParams = ["pti=off" "nokaslr"];
       # Load kvm-pvm as the KVM vendor module instead of hardware VMX/SVM.
       boot.kernelModules = ["kvm-pvm"];
       boot.blacklistedKernelModules = [

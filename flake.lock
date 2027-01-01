@@ -27,11 +27,11 @@
         "nixpkgs-tools": "nixpkgs-tools"
       },
       "locked": {
-        "lastModified": 1798624679,
-        "narHash": "sha256-+0nISArdHbpnXdn4hVK8P9tF7y2Vlyk6dbPaJmdjFyg=",
+        "lastModified": 1798817118,
+        "narHash": "sha256-Vh6LpK9flPSPSz566o22cmizny6kP/uNYVMLoRSMksk=",
         "owner": "makethisright",
         "repo": "cradle",
-        "rev": "b8804b0b671a87bf874ad9708dba6f4620386892",
+        "rev": "4e409b8ade3d752e28ec91cbf95c02df211f3863",
         "type": "github"
       },
       "original": {
