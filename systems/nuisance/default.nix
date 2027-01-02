@@ -143,6 +143,7 @@ in {
     };
     sunshine = {
       enable = true;
+      user = "aurelia";
       webUiHosts = [
         "192.168.3.86"
         "100.126.133.73"

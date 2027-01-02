@@ -9,15 +9,26 @@
   };
 
   config = lib.mkIf config.universe.games.enable {
-    environment.systemPackages = with pkgs; [
-      mangohud
-      heroic
-      steamtinkerlaunch
-      umu-launcher
-      xivlauncher
-      lsfg-vk
-      lsfg-vk-ui
-    ];
+    environment.systemPackages =
+      (with pkgs; [
+        mangohud
+        heroic
+        steamtinkerlaunch
+        umu-launcher
+        xivlauncher
+        lsfg-vk
+        lsfg-vk-ui
+      ])
+      ++ lib.optional config.universe.dgpu-isolate.enable (
+        lib.hiPrio (
+          pkgs.runCommand "steam-desktop-with-dgpu" {} ''
+            mkdir -p "$out/share/applications"
+            sed "s|^Exec=steam |Exec=${config.universe.dgpu-isolate.wrapperName} steam |" \
+              "${config.programs.steam.package}/share/applications/steam.desktop" \
+              > "$out/share/applications/steam.desktop"
+          ''
+        )
+      );
     system.userActivationScripts.steamtinkerlaunchCompatAdd.text = ''
       ${pkgs.steamtinkerlaunch}/bin/steamtinkerlaunch compat add
     '';
